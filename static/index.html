@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Watchtower — Ring Video Analyzer</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 1.5rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .brand h1 { margin: 0; font-size: 1.2rem; }
+    .pill {
+      display: inline-block;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.ok { color: #86efac; border-color: #166534; background: #052e16; }
+    .pill.warn { color: #fde68a; border-color: #92400e; background: #451a03; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    button, .btn {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      text-decoration: none;
+    }
+    button:hover, .btn:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+    button.danger { border-color: #7f1d1d; color: #fca5a5; }
+    main { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+    .stat .label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .stat .value { font-size: 1.3rem; font-weight: 700; margin-top: 0.25rem; }
+    .banner {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .cam-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .cam-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .cam-video-wrap {
+      position: relative;
+      background: #020617;
+      aspect-ratio: 16 / 9;
+      display: grid;
+      place-items: center;
+    }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam-footer {
+      padding: 0.75rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    th, td { text-align: left; padding: 0.65rem 0.85rem; border-bottom: 1px solid var(--border); }
+    th { background: var(--panel); color: var(--muted); font-weight: 600; }
+    code { color: var(--accent); font-size: 0.82rem; }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Watchtower Ring Video Analyzer</h1>
+      <span id="healthBadge" class="pill ok">Healthy</span>
+      <span id="linkBadge" class="pill warn">Checking...</span>
+      <span id="subBadge" class="pill hidden"></span>
+    </div>
+    <div class="actions">
+      <span id="userEmail" class="muted"></span>
+      <button id="refreshBtn" class="hidden">Refresh</button>
+      <button id="logoutBtn" class="hidden">Sign Out</button>
+      <button id="deleteAccountBtn" class="danger hidden">Delete My Data</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats">
+      <div class="stat">
+        <div class="label">Service Health</div>
+        <div class="value" style="color: var(--green);">Healthy</div>
+      </div>
+      <div class="stat">
+        <div class="label">Ring Account</div>
+        <div class="value" id="linkStat">Checking...</div>
+      </div>
+      <div class="stat">
+        <div class="label">Recent Clips (24h)</div>
+        <div class="value" id="recentCount">0</div>
+      </div>
+      <div class="stat">
+        <div class="label">Total Clips Processed</div>
+        <div class="value" id="totalCount">0</div>
+      </div>
+    </section>
+
+    <section id="unauthNotice" class="banner hidden">
+      <h2 style="margin-top:0;">Connect Your Ring Account</h2>
+      <p id="unauthText" class="muted">
+        Open the Ring Appstore in the Ring app and link this Watchtower integration.
+        Once Ring redirects you to <code>/ring/link</code>, your live camera wall and clip analyzer will unlock here automatically.
+      </p>
+    </section>
+
+    <section id="cameraSection" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+        <h2 style="margin:0;font-size:1.1rem;">Live Camera Grid (WebRTC / WHEP)</h2>
+        <span class="muted">Live streaming &amp; on-demand MP4 clip download</span>
+      </div>
+      <div id="cameraGrid" class="grid"></div>
+    </section>
+
+    <section>
+      <h2 style="margin:0 0 0.75rem 0;font-size:1.1rem;">Recent Webhook Events &amp; Video Analysis</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Event ID</th>
+            <th>Type</th>
+            <th>Device</th>
+            <th>Status</th>
+            <th>Analysis / Details</th>
+            <th>Received</th>
+            <th>Clip</th>
+          </tr>
+        </thead>
+        <tbody id="eventsBody">
+          <tr><td colspan="7" class="muted" style="text-align:center;">Loading events...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const activeStreams = new Map();
+
+    async function fetchJson(url, opts = {}) {
+      const res = await fetch(url, opts);
+      const text = await res.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch (_) {}
+      if (!res.ok) {
+        const err = new Error(data.error || data.detail || `HTTP ${res.status}`);
+        err.status = res.status;
+        err.data = data;
+        throw err;
+      }
+      return data;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function formatTime(epochSec) {
+      if (!epochSec) return "—";
+      return new Date(epochSec * 1000).toLocaleString();
+    }
+
+    function waitForIceGathering(pc, timeoutMs) {
+      if (pc.iceGatheringState === "complete") return Promise.resolve();
+      return new Promise((resolve) => {
+        const done = () => {
+          pc.removeEventListener("icegatheringstatechange", check);
+          resolve();
+        };
+        const check = () => { if (pc.iceGatheringState === "complete") done(); };
+        pc.addEventListener("icegatheringstatechange", check);
+        setTimeout(done, timeoutMs);
+      });
+    }
+
+    async function startWhepStream(streamKey, deviceId, componentId, videoEl, statusEl, btnEl) {
+      btnEl.disabled = true;
+      statusEl.textContent = "Connecting...";
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+      pc.addTransceiver("video", { direction: "recvonly" });
+      pc.addTransceiver("audio", { direction: "recvonly" });
+      const remoteStream = new MediaStream();
+      videoEl.srcObject = remoteStream;
+      pc.ontrack = (ev) => remoteStream.addTrack(ev.track);
+
+      let closedByUs = false;
+      let sessionUrl = null;
+      pc.onconnectionstatechange = () => {
+        const st = pc.connectionState;
+        if (st === "connected") statusEl.textContent = "Live";
+        else if ((st === "disconnected" || st === "failed" || st === "closed") && !closedByUs) {
+          statusEl.textContent = "Disconnected";
+        }
+      };
+
+      try {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await waitForIceGathering(pc, 5000);
+
+        const q = componentId !== null && componentId !== undefined ? `?component_id=${encodeURIComponent(componentId)}` : "";
+        const res = await fetch(`/api/devices/${encodeURIComponent(deviceId)}/stream${q}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/sdp" },
+          body: pc.localDescription.sdp,
+        });
+        if (!res.ok) throw new Error(`Stream failed (${res.status})`);
+        sessionUrl = res.headers.get("X-Session-Url");
+        const answerSdp = await res.text();
+        await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
+
+        activeStreams.set(streamKey, async () => {
+          closedByUs = true;
+          pc.getReceivers().forEach((r) => r.track && r.track.stop());
+          pc.close();
+          if (sessionUrl) {
+            await fetch("/api/stream", {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ sessionUrl }),
+            }).catch(() => {});
+          }
+        });
+        btnEl.textContent = "Stop Live";
+        btnEl.disabled = false;
+      } catch (err) {
+        closedByUs = true;
+        pc.close();
+        statusEl.textContent = err.message;
+        btnEl.textContent = "Start Live";
+        btnEl.disabled = false;
+      }
+    }
+
+    async function stopAllStreams() {
+      for (const stopFn of activeStreams.values()) {
+        await stopFn();
+      }
+      activeStreams.clear();
+    }
+
+    function renderCameraTile(device, component) {
+      const compId = component ? component.component_id : null;
+      const streamKey = compId !== null ? `${device.id}:${compId}` : device.id;
+      const title = component ? `${device.name} — ${component.name}` : device.name;
+
+      const card = document.createElement("div");
+      card.className = "cam-card";
+      card.innerHTML = `
+        <div class="cam-header">
+          <div>
+            <strong>${escapeHtml(title)}</strong>
+            <div class="muted" style="font-size:0.75rem;"><code>${escapeHtml(device.id)}</code></div>
+          </div>
+          <span class="pill ${device.online ? "ok" : "warn"}">${device.online === false ? "Offline" : "Online"}</span>
+        </div>
+        <div class="cam-video-wrap">
+          <video autoplay playsinline muted controls></video>
+        </div>
+        <div class="cam-footer">
+          <span class="stream-status">${device.max_resolution ? escapeHtml(device.max_resolution) : "Idle"}</span>
+          <div style="display:flex;gap:0.4rem;">
+            <button class="live-btn primary">Start Live</button>
+            <button class="dl-btn">Download Clip</button>
+          </div>
+        </div>
+      `;
+
+      const videoEl = card.querySelector("video");
+      const statusEl = card.querySelector(".stream-status");
+      const liveBtn = card.querySelector(".live-btn");
+      const dlBtn = card.querySelector(".dl-btn");
+
+      liveBtn.addEventListener("click", async () => {
+        if (activeStreams.has(streamKey)) {
+          liveBtn.disabled = true;
+          await activeStreams.get(streamKey)();
+          activeStreams.delete(streamKey);
+          statusEl.textContent = "Stopped";
+          liveBtn.textContent = "Start Live";
+          liveBtn.disabled = false;
+        } else {
+          await startWhepStream(streamKey, device.id, compId, videoEl, statusEl, liveBtn);
+        }
+      });
+
+      dlBtn.addEventListener("click", async () => {
+        dlBtn.disabled = true;
+        dlBtn.textContent = "Downloading...";
+        try {
+          await fetchJson(`/api/devices/${encodeURIComponent(device.id)}/download`, { method: "POST" });
+          dlBtn.textContent = "Saved!";
+          await loadClips();
+          await loadHomeStatus();
+        } catch (err) {
+          dlBtn.textContent = "Failed";
+          statusEl.textContent = err.message;
+        } finally {
+          setTimeout(() => { dlBtn.textContent = "Download Clip"; dlBtn.disabled = false; }, 2000);
+        }
+      });
+
+      return card;
+    }
+
+    async function loadHomeStatus() {
+      const home = await fetchJson("/home?format=json");
+      document.getElementById("recentCount").textContent = home.recent_clips_count;
+      document.getElementById("totalCount").textContent = home.total_clips_count;
+      const badge = document.getElementById("linkBadge");
+      const stat = document.getElementById("linkStat");
+      if (home.ring_linked) {
+        badge.textContent = "Linked";
+        badge.className = "pill ok";
+        stat.textContent = "Linked";
+      } else {
+        badge.textContent = "Not Linked";
+        badge.className = "pill warn";
+        stat.textContent = "Not Linked";
+      }
+      return home;
+    }
+
+    async function loadClips() {
+      const bodyEl = document.getElementById("eventsBody");
+      try {
+        const data = await fetchJson("/api/clips");
+        const events = data.events || [];
+        if (!events.length) {
+          bodyEl.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">No webhook events or clips processed yet.</td></tr>`;
+          return;
+        }
+        bodyEl.innerHTML = events.map((ev) => {
+          const detail = ev.error_message || ev.analysis_summary || "—";
+          const clipLink = ev.clip_path
+            ? `<a class="btn" href="/api/clips/${encodeURIComponent(ev.event_id)}/video" target="_blank">View MP4</a>`
+            : "—";
+          return `
+            <tr>
+              <td><code>${escapeHtml(ev.event_id)}</code></td>
+              <td>${escapeHtml(ev.event_type || "—")}</td>
+              <td><code>${escapeHtml(ev.device_id || "—")}</code></td>
+              <td>${escapeHtml(ev.status)}</td>
+              <td>${escapeHtml(detail)}</td>
+              <td>${escapeHtml(formatTime(ev.created_at))}</td>
+              <td>${clipLink}</td>
+            </tr>
+          `;
+        }).join("");
+      } catch (err) {
+        if (err.status === 401) {
+          bodyEl.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">Sign in / link Ring account to inspect clip recordings.</td></tr>`;
+        }
+      }
+    }
+
+    async function loadDashboard() {
+      const home = await loadHomeStatus();
+      let session = null;
+      try {
+        session = await fetchJson("/api/session");
+      } catch (_) {
+        session = null;
+      }
+
+      if (!session || !session.authenticated) {
+        document.getElementById("unauthNotice").classList.remove("hidden");
+        if (home.ring_linked) {
+          document.getElementById("unauthText").textContent =
+            "A Ring account is linked on this server, but this browser does not hold a signed session cookie. Re-open the link from the Ring Appstore to authenticate this browser.";
+        }
+        await loadClips();
+        return;
+      }
+
+      document.getElementById("unauthNotice").classList.add("hidden");
+      document.getElementById("cameraSection").classList.remove("hidden");
+      document.getElementById("refreshBtn").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      document.getElementById("deleteAccountBtn").classList.remove("hidden");
+      if (session.email) document.getElementById("userEmail").textContent = session.email;
+
+      try {
+        const sub = await fetchJson("/api/subscription");
+        const subBadge = document.getElementById("subBadge");
+        subBadge.classList.remove("hidden");
+        subBadge.textContent = `Plans: ${sub.active_paid} paid, ${sub.active_trials} trial`;
+      } catch (_) {}
+
+      const grid = document.getElementById("cameraGrid");
+      grid.innerHTML = `<div class="muted">Loading Ring devices...</div>`;
+      try {
+        const devResp = await fetchJson("/api/devices");
+        const devices = devResp.devices || [];
+        grid.innerHTML = "";
+        if (!devices.length) {
+          grid.innerHTML = `<div class="banner muted">No Ring cameras shared with this integration yet.</div>`;
+        } else {
+          for (const d of devices) {
+            if (d.is_multi_camera && Array.isArray(d.components)) {
+              for (const c of d.components) grid.appendChild(renderCameraTile(d, c));
+            } else {
+              grid.appendChild(renderCameraTile(d, null));
+            }
+          }
+        }
+      } catch (err) {
+        grid.innerHTML = `<div class="banner muted">Could not load devices: ${escapeHtml(err.message)}</div>`;
+      }
+
+      await loadClips();
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", async () => {
+      await stopAllStreams();
+      await loadDashboard();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await stopAllStreams();
+      await fetch("/api/auth/logout", { method: "POST" });
+      location.reload();
+    });
+
+    document.getElementById("deleteAccountBtn").addEventListener("click", async () => {
+      if (!confirm("Delete all stored Ring tokens and account data from this server?")) return;
+      await stopAllStreams();
+      await fetchJson("/api/account", { method: "DELETE" });
+      location.reload();
+    });
+
+    window.addEventListener("beforeunload", () => {
+      for (const stopFn of activeStreams.values()) { stopFn(); }
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
