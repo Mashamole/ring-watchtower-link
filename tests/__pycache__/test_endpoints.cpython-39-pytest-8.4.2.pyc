@@ -1,0 +1,638 @@
+a
+    ÑS
+kWS  ã                   @  s†  d Z ddlmZ ddlZddlm  m Z ddl	Z	ddl
+Z
+ddl
+Z
+ddlZddl
+mZ ddlZddlZddlmZ ddlmZ ddlZddlZddlZddlZdd lmZ ddlZddlZdZd	Zd
+Ze  ¡ d
+dd
+dœdd„ƒZ!efddddœdd„Z"d
+ddœdd„Z#d
+ddœdd„Z$d
+dddœdd„Z%d
+dddœdd „Z&d
+dddœd!d"„Z'd
+dddœd#d$„Z(d
+dddœd%d&„Z)d
+dddœd'd(„Z*dS ))zXEnd-to-end tests for Watchtower Ring Video Analyzer routes, Ring API client, and worker.é    )Ú
+annotationsN)ÚPath)ÚAny)Ú
+TestClient)Úappztest-ring-client-idz)test-ring-client-secret-at-least-32-byteszsuper-secret-ring-hmac-keyr   zpytest.MonkeyPatchzdict[str, Path])Útmp_pathÚ
+monkeypatchÚreturnc                 C  s‚   | d }| d }|j ddd | dt¡ | dt¡ | d t¡ | dt|ƒ¡ | d	t|ƒ¡ | d
+d
+¡ t  |¡ ||dœS )
+zKConfigure isolated temporary SQLite DB and clip storage directory per test.ztest_ring.dbÚclipsT)Ú parentsÚexist_okÚRING_CLIENT_IDÚRING_CLIENT_SECRETÚRING_HMAC_SIGNING_KEYÚCLOUD_STORAGE_DIRÚ
+DATABASE_PATHZPORTZ8080)Ú db_pathÚ	clips_dir)ÚmkdirÚsetenvÚTEST_CLIENT_IDÚTEST_CLIENT_SECRETÚ
+TEST_HMAC_KEYÚstrÚdbZ init_db)r    r   r   r   © r   úRC:\Users\Darlene Ashamole\Documents\Apps\Ring-doorbell-app\tests\test_endpoints.pyÚtest_env   s    
+r   Úbytesr   )Ú
+body_bytesÚhmac_keyr	   c                 C  s$   t  | d¡| tj¡ ¡ }d|› S )Núutf-8z sha256=)ÚhmacÚnewÚencodeÚ hashlibZsha256Ú	hexdigest)r   r    Údigestr   r   r   Ú
+_sign_webhook0   s    r(   ÚNone)r   r	   c              
+   C  s,  t tƒ}|j}d}||ƒ}|j}|ƒ }ddi} || k}|sÆt d|fd|| f¡dt  ¡ v sht |¡rrt 	|¡ndt 	|¡t 	|¡t 	|¡t 	|¡t 	|¡t 	| ¡d œ  }	dd	|	i }
+t
+t 
+|
+¡ƒ‚d
+ } } } } } }} | d
+¡}
+|
+j}d}||k}|spt d|fd
+||f¡dt  ¡ v s2t |
+¡r<t 	|
+¡ndt 	|¡t 	|¡dœ }
+dd|
+i }t
+t 
+|¡ƒ‚d
+ } }}d}|
+j
+}||v }|s t d|fd||f¡t 	|¡dt  ¡ v sÊt |
+¡rÔt 	|
+¡ndt 	|¡dœ }
+dd|
+i }t
+t 
+|¡ƒ‚d
+ } }}| d¡}|j}d}||k}|sšt d|fd
+||f¡dt  ¡ v s\t |¡rft 	|¡ndt 	|¡t 	|¡dœ }
+dd|
+i }t
+t 
+|¡ƒ‚d
+ } }}|j}|ƒ }ddddddœ}||k}|sDt d|fd||f¡dt  ¡ v sþt |¡rt 	|¡ndt 	|¡t 	|¡t 	|¡dœ }dd|i }t
+t 
+|¡ƒ‚d
+ } } }}t | d  d!¡}tj| d  |d" d#d$d%d!d& tj| d  d'd(d)d* tj| d  d'd+d,d- |jd.d/d0id1}|j}d}||k}|sDt d|fd
+||f¡d2t  ¡ v st |¡rt 	|¡nd2t 	|¡t 	|¡dœ }
+dd|
+i }t
+t 
+|¡ƒ‚d
+ } }}| ¡ }|d3 }d}||k}|s¸t d|fd4||f¡t 	|¡t 	|¡d5œ }d6d7|i }t
+t 
+|¡ƒ‚d
+ } }}|d8 }d}||u }|s$t d9|fd:||f¡t 	|¡t 	|¡d5œ }d6d7|i }t
+t 
+|¡ƒ‚d
+ } }}|d; }d<}||k}|st d|fd4||f¡t 	|¡t 	|¡d5œ }d6d7|i }t
+t 
+|¡ƒ‚d
+ } }}|d= }d<}||k}|süt d|fd4||f¡t 	|¡t 	|¡d5œ }d6d7|i }t
+t 
+|¡ƒ‚d
+ } }}W d
+  ƒ n1 s0    Y  d
+S )>zRGET /healthz, /, and /home return Watchtower health, link status, and clip counts.z/healthzÚokT©ú==)z}%(py10)s
+{%(py10)s = %(py8)s
+{%(py8)s = %(py6)s
+{%(py6)s = %(py2)s
+{%(py2)s = %(py0)s.get
+}(%(py4)s)
+}.json
+}()
+} == %(py13)sÚclient) Úpy0Úpy2Úpy4Úpy6Úpy8Zpy10Úpy13zassert %(py15)sZpy15Nú/éÈ   ©z3%(py2)s
+{%(py2)s = %(py0)s.status_code
+} == %(py5)sÚ	resp_root©r.   r/   Úpy5úassert %(py7)sÚpy7zWatchtower Ring Video Analyzer©Úin©z,%(py1)s in %(py5)s
+{%(py5)s = %(py3)s.text
+}©Úpy1Úpy3r9   ú/home?format=jsonÚ	resp_jsonZ healthyFr   )ÚstatusÚ
+ring_linkedÚrecent_clips_countÚtotal_clips_countZpending_unclaimed_tokens©zC%(py4)s
+{%(py4)s = %(py2)s
+{%(py2)s = %(py0)s.json
+}()
+} == %(py7)s©r.   r/   r0   r;   úassert %(py9)sÚpy9r   ztest@example.comÚidz	acct-9999z acc-123z ref-123©Ú user_idÚring_account_idÚaccess_tokenÚ
+refresh_tokenÚ
+ring_emailzevt-1zdev-1Úmotion_detected)Ú	device_idÚ
+event_typeÚanalyzedz
+/tmp/a.mp4)Z	clip_pathz/homeZAcceptúapplication/json)Ú headersÚ
+resp_afterrD   ©z%(py1)s == %(py4)s©r@   r0   úassert %(py6)sr1   rE   ©Úis©z%(py1)s is %(py4)srF   é   rG   )r   r   ÚgetÚjsonÚ
+@pytest_arÚ_call_reprcompareÚ@py_builtinsÚlocalsÚ_should_repr_global_nameÚ	_safereprÚAssertionErrorÚ_format_explanationÚ
+status_codeÚtextr   Úget_or_create_userÚput_claimed_tokenÚrecord_event_queuedZupdate_event_status)r   r-   Ú
+@py_assert1Ú
+@py_assert3Ú
+@py_assert5Ú
+@py_assert7Ú
+@py_assert9Ú@py_assert12Ú@py_assert11Ú@py_format14Z@py_format16r7   Ú
+@py_assert4Ú
+@py_format6Ú
+@py_format8Ú
+@py_assert0Ú
+@py_assert2rC   Ú
+@py_assert6Ú@py_format10ÚuserrY   ÚdataÚ
+@py_format5Ú
+@py_format7r   r   r   Útest_healthz_and_home_dashboard5   s@    Ö
+
+û˜úlllrƒ   c              	   C  st  t tƒT}dD ]<}| |¡}|j}d}||k}|sžt d|fd||f¡dt  ¡ v s`t |¡rjt 	|¡ndt 	|¡t 	|¡dœ } d d| i }t
+t 
+|¡ƒ‚d	 } }}|j}|ƒ }d
+d
+i}	||	k}
+|
+s>t d|
+fd||	f¡dt  ¡ v søt |¡rt 	|¡ndt 	|¡t 	|¡t 	|	¡d
+œ }dd|i }
+t
+t 
+|
+¡ƒ‚d	 } } }
+}	qW d	  ƒ n1 sf0    Y  d	S )zTGET probes on Token Exchange and Webhook URLs return 200 for Ring portal validation.)ú/oauth/tokenz
+/ring/tokenú/webhooks/ringz
+/ring/webhookr5   r+   r6   Úrespr8   r:   r;   NrD   r*   rH   rI   rJ   rK   )
+r   r   ra   rk   rc   rd   re   rf   rg   rh   ri   rj   rb   )r   r-   Úpathr†   rp   rx   rq   ry   rz   r}   rr   r~   r   r   r   Ú test_developer_portal_get_probes]   s
+    
+
+Šrˆ   )r   r   r	   c                   sî  t   ¡ d }tj| d ddd|d g ‰d dd	œ‡fd
+d
+„}t |¡‰tj‰ ddd
+dœ‡ ‡fdd„}| t jd|¡ tt	ƒú}|j
+ddddœd}|j
+} d}| |k}	|	st 
+d|	fd| |f¡dt ¡ v sÖt |¡ràt |¡ndt | ¡t |¡dœ }
+dd|
+i }
+tt |
+¡ƒ‚d }  }	}|j
+ddtdœd}|j
+} d}| |k}	|	s¸t 
+d|	fd| |f¡d t ¡ v szt |¡r„t |¡nd t | ¡t |¡dœ }
+dd|
+i }
+tt |
+¡ƒ‚d }  }	}|j} | ƒ }	d!d"i}
+|	|
+k}|sZt 
+d|fd#|	|
+f¡d t ¡ v st |¡rt |¡nd t | ¡t |	¡t |
+¡d$œ }
+d%d&|
+i }tt |¡ƒ‚d }  }	 }}
+W d  ƒ n1 s€0    Y  t d't› ¡}tˆƒ}d(}||k}|sFt 
+d|fd)||f¡d*t ¡ v sât t¡rìt t¡nd*d+t ¡ v st ˆ¡rt ˆ¡nd+t |¡t |¡d,œ }d-d.|i }tt |¡ƒ‚d } }}ˆd/ d0 }||k}|sÐt 
+d|fd1||f¡t |¡d2t ¡ v s¢t |¡r¬t |¡nd2d3œ }d4d5|i }
+tt |
+¡ƒ‚d }}ˆd/ d6 }|j}d7}||ƒ}
+|
+s4d8t |¡t |¡t |¡t |
+¡d9œ }
+tt |
+¡ƒ‚d } } }}
+t | d ¡}t|ƒ}d:}||k}|sþt 
+d|fd)||f¡d*t ¡ v sšt t¡r¤t t¡nd*d;t ¡ v sÀt |¡rÊt |¡nd;t |¡t |¡d,œ }d-d.|i }tt |¡ƒ‚d } }}|d/ d< }d=}	||	k}|snt 
+d|fd>||	f¡t |¡t |	¡d?œ }d@dA|i }tt |¡ƒ‚d } }}	|d/ dB }dC}	||	k}|sÞt 
+d|fd>||	f¡t |¡t |	¡d?œ }d@dA|i }tt |¡ƒ‚d } }}	dS )DzXPOST /oauth/token exchanges code with required headers and purges >15m unclaimed tokens.i°  r   z
+stale-acctzstale-accessz
+stale-refresh)r   rO   rP   rQ   Únowú
+httpx.Requestúhttpx.Response©Ú requestr	   c                    sn   ˆ   t| jƒ¡ dt| jƒv r6tjdddddd œdS t| jƒ  d	¡rdtjdd
+d
+dd
+didœidS t d¡S )Nú
+oauth/tokenr5   zfresh-access-tokenzfresh-refresh-tokené@8  ZBearer)rP   rQ   Ú
+expires_inÚ
+token_type©rb   z/v1/users/mer€   úring-acct-42ZusersÚemailúOwner@Example.com©rL   ÚtypeÚ
+attributesé”  )ÚappendÚdictrX   r   ÚurlÚhttpxÚResponseÚendswith)r   )Úseen_headersr   r   Ú handlerv   s*    üþ	ýÿþ
+zFtest_token_exchange_stores_unclaimed_and_cleans_stale.<locals>.handlerr   úhttpx.AsyncClient©ÚargsÚkwargsr	   c                    s   ˆ|d< ˆ | i |¤ŽS ©NÚ	transportr   ©r¤   r¥   ©Úorig_async_clientr§   r   r   Úmocked_async_client’   s    zRtest_token_exchange_stores_unclaimed_and_cleans_stale.<locals>.mocked_async_clientÚ
+AsyncClientr„   z
+auth-code-1zwrong-client)ÚcodeZ	client_id)r€   é  r+   r6   Úbad_respr8   r:   r;   Nr5   r†   rD   r*   rH   rI   rJ   rK   zapp:é   ©z0%(py3)s
+{%(py3)s = %(py0)s(%(py1)s)
+} == %(py6)sÚlenr    ©r.   r@   rA   r1   úassert %(py8)sr2   r   Ú
+hardware_id)z%(py1)s == %(py3)sÚexpected_hw_id©r@   rA   úassert %(py5)sr9   z
+user-agentzWatchtowerAnalyzer/zLassert %(py7)s
+{%(py7)s = %(py3)s
+{%(py3)s = %(py1)s.startswith
+}(%(py5)s)
+})r@   rA   r9   r;   r`   Ú	unclaimedrO   r“   rZ   r[   r\   r1   rR   r•   )Útimer   Úput_unclaimed_tokenr   Ú
+MockTransportr¬   Ú setattrÚ
+ring_clientr   r   Úpostrk   rc   rd   re   rf   rg   rh   ri   rj   r   rb   Úcrypto_utilsÚhardware_id_forr²   Ú
+startswithÚlist_unclaimed_tokens)r   r   Z
+stale_timer¡   r«   r-   r¯   rp   rx   rq   ry   rz   r†   r}   rr   r~   r¶   r|   r‚   Ú
+@py_format9r{   Ú
+@py_format4r¹   r   r   )rª   r    r§   r   Ú5test_token_exchange_stores_unclaimed_and_cleans_stalef   sD    û
+þŒþÆ¸†l¸prÆ   c                   s¼	  t j| d ddddd g ‰ d dd	œ‡ fd
+d
+„}t |¡‰tj‰ddd
+dœ‡‡fdd„}| tjd|¡ t t ¡ d ƒ}|d }t	 
+|dt
+¡}t	 
+|dt
+¡} d}||v}	|	st 
+d|	fd||f¡t |¡dt ¡ v sàt |¡rêt |¡nddœ }
+dd|
+i }
+tt |
+¡ƒ‚d }}	ttƒŠ}| d|› d| › ¡}
+|
+j}d}||k}|s¼t 
+d|fd ||f¡d!t ¡ v s~t |
+¡rˆt |
+¡nd!t |¡t |¡d"œ }
+d#d$|
+i }tt |¡ƒ‚d } }}| d|› d%¡}|j}d}||k}|s^t 
+d|fd ||f¡d&t ¡ v s t |¡r*t |¡nd&t |¡t |¡d"œ }
+d#d$|
+i }tt |¡ƒ‚d } }}| d|› d|› ¡}|j}d'}||k}|st 
+d|fd ||f¡d(t ¡ v sÆt |¡rÐt |¡nd(t |¡t |¡d"œ }
+d#d$|
+i }tt |¡ƒ‚d } }}d)}|j}||v }	|	s”t 
+d*|	fd+||f¡t |¡d(t ¡ v s^t |¡rht |¡nd(t |¡d,œ }
+d#d$|
+i }tt |¡ƒ‚d } }	}t	j}|j}||v }|sLt 
+d*|fd-||f¡d.t ¡ v sèt t	¡ròt t	¡nd.t |¡d(t ¡ v st |¡r t |¡nd(t |¡d/œ }d0d1|i }tt |¡ƒ‚d } }}| d2¡}|j}d'}||k}|sæt 
+d|fd ||f¡d3t ¡ v s¨t |¡r²t |¡nd3t |¡t |¡d"œ }
+d#d$|
+i }tt |¡ƒ‚d } }}|j}|ƒ }d4d4dd5œ}||k}|sŒt 
+d|fd6||f¡d3t ¡ v sFt |¡rPt |¡nd3t |¡t |¡t |¡d7œ }d8d9|i }tt |¡ƒ‚d } } }}W d  ƒ n1 s²0    Y  tˆ ƒ}	d:}|	|k}|sht 
+d|fd;|	|f¡d<t ¡ v st t¡rt t¡nd<d=t ¡ v s*t ˆ ¡r4t ˆ ¡nd=t |	¡t |¡d>œ }d0d1|i }tt |¡ƒ‚d }	 }}ˆ d? d? }d@}||k}	|	sØt 
+d|	fdA||f¡t |¡t |¡dBœ }dCdD|i }tt |¡ƒ‚d } }	}ˆ d? d: }dE|dFœ}||k}	|	 sNt 
+d|	fdA||f¡t |¡t |¡dBœ }dCdD|i }tt |¡ƒ‚d } }	}ˆ dG d? }dH}||k}	|	 s¾t 
+d|	fdA||f¡t |¡t |¡dBœ }dCdD|i }tt |¡ƒ‚d } }	}ˆ dG d: }dEdIdJœ}||k}	|	s4t 
+d|	fdA||f¡t |¡t |¡dBœ }dCdD|i }tt |¡ƒ‚d } }	}ˆ d? dK dL }t	j}dM}||ƒ}||k}	|	sìt 
+d|	fdN||f¡t |¡d.t ¡ v s¦t t	¡r°t t	¡nd.t |¡t |¡t |¡dOœ }dPdQ|i }tt |¡ƒ‚d } }	 } }}t j}| d }||ƒ}g }||k}|	s¤t 
+d|fdR||f¡dSt ¡ v 	sVt t ¡	r`t t ¡ndSt |¡t |¡t |¡t |¡dTœ }dPdQ|i }tt |¡ƒ‚d } } } }}dS )Uz[GET /ring/link validates freshness & nonce, finalizes integration, and sets session cookie.r   zring-acct-77zlink-access-tokenzlink-refresh-tokenztaylor@example.com)r   rO   rP   rQ   rR   rŠ   r‹   rŒ   c                    sV   | j rt | j  d¡¡ni }ˆ  | jt| j ƒ|t| j	ƒf¡ t
+j
+dd| dd¡idS )Nr!   r5   rD   Zawaitingr’   )
+Ú contentrb   ÚloadsÚdecoderš   Úmethodr   rœ   r›   rX   r   rž   ra   )r   Úbody)Úapi_requestsr   r   r¡   Á   s     zCtest_account_link_flow_freshness_nonce_and_session.<locals>.handlerr   r¢   r£   c                    s   ˆ|d< ˆ | i |¤ŽS r¦   r   r¨   r©   r   r   r«   É   s    zOtest_account_link_flow_freshness_nonce_and_session.<locals>.mocked_async_clientr¬   iè  i€O ú=)únot in)z%(py1)s not in %(py3)sÚ
+valid_noncer·   r¸   r9   Nz/ring/link?time=z &nonce=é‘  r+   r6   Ú
+stale_respr8   r:   r;   z&nonce=tampered-noncer¯   r5   Ú ok_respzRing Account Linkedr<   r>   r?   )zX%(py2)s
+{%(py2)s = %(py0)s.SESSION_COOKIE_NAME
+} in %(py6)s
+{%(py6)s = %(py4)s.cookies
+}rÀ   ©r.   r/   r0   r1   r´   r2   z/api/sessionÚ	sess_respT)Z
+authenticatedZlinkedr”   rH   rI   rJ   rK   r°   r±   r²   rÌ   r³   r   ZPOSTrZ   r[   r\   r1   zt***r@example.com)Úaccount_identifierZnoncer`   ZPATCHÚ	completed)rÕ   rD   é   rµ   zaccount:ring-acct-77©zU%(py1)s == %(py9)s
+{%(py9)s = %(py5)s
+{%(py5)s = %(py3)s.hardware_id_for
+}(%(py7)s)
+}©r@   rA   r9   r;   rK   úassert %(py11)sÚpy11)z[%(py6)s
+{%(py6)s = %(py2)s
+{%(py2)s = %(py0)s.list_unclaimed_tokens
+}(%(py4)s)
+} == %(py9)sr   )r.   r/   r0   r1   rK   )r   r»   r   r¼   r¬   r½   r¾   Úintrº   rÀ   Z
+compute_noncer   rc   rd   rh   re   rf   rg   ri   rj   r   r   ra   rk   rl   ÚSESSION_COOKIE_NAMEÚ cookiesrb   r²   rÁ   rÃ   )r   r   r¡   r«   Znow_msZstale_msrÏ   Z
+stale_noncer{   r|   rÅ   ry   r-   rÑ   rp   rx   rq   rz   r¯   rÒ   rr   r‚   rÄ   rÔ   r}   r~   r   Ú
+@py_assert8Ú@py_format12rs   r   )rÌ   rª   r§   r   Ú2test_account_link_flow_freshness_nonce_and_session²   sR    û
+z¸
+ý¸¸pvpvÀrá   c              
+     sÆ   t  | d d¡}t j| d |d ddddd  dd	d
+œd
+d„}t |¡‰tj‰ d
+d
+ddœ‡ ‡fdd„}| t jd|¡ ddlm	} t
+ 
+|d |ƒ ¡}tt
+ƒ } | j}d}	||	ƒ}
+|
+j}
+d}|
+|k}
+|
+sJt d|
+fd|
+|f¡dt ¡ v sôt | ¡rþt | ¡ndt |¡t |	¡t |
+¡t |
+¡t |¡dœ }dd|i }tt |¡ƒ‚d } }	 }
+ }
+ }
+}| j t
+j|¡ |  d¡}|j}d}||k}	|	s t d|	fd||f¡d t ¡ v sÂt |¡rÌt |¡nd t |¡t |¡d!œ }d"d#|i }tt |¡ƒ‚d } }	}| ¡ d$ d d% }d&}	||	k}|sxt d|fd'||	f¡t |¡t |	¡d(œ }d)d*|i }tt |¡ƒ‚d } }}	| ¡ d$ d d+ }d,}	||	u }|sðt d-|fd.||	f¡t |¡t |	¡d(œ }d)d*|i }tt |¡ƒ‚d } }}	| jd/d0d1d2id3}|j}d4}||k}	|	s”t d|	fd||f¡d5t ¡ v sVt |¡r`t |¡nd5t |¡t |¡d!œ }d"d#|i }tt |¡ƒ‚d } }	}|jd6 }|j}d7}	||	ƒ}
+|
+sd8d9t ¡ v sÞt |¡rèt |¡nd9t |¡t |	¡t |
+¡d:œ }tt |¡ƒ‚d } }	}
+| jd;d<d=d>id?}|j}d@}||k}	|	s¼t d|	fd||f¡dAt ¡ v s~t |¡rˆt |¡ndAt |¡t |¡d!œ }d"d#|i }tt |¡ƒ‚d } }	}| jd;d<d=|id?}|j}d}||k}	|	s`t d|	fd||f¡dBt ¡ v s"t |¡r,t |¡ndBt |¡t |¡d!œ }d"d#|i }tt |¡ƒ‚d } }	}|   dC¡}|j}d}||k}	|	sút d|	fd||f¡dDt ¡ v s¼t |¡rÆt |¡ndDt |¡t |¡d!œ }d"d#|i }tt |¡ƒ‚d } }	}t j!}| d }	|d }
+||	|
+ƒ}
+d}|
+|u }
+|
+s¼t d-|
+fdE|
+|f¡dFt ¡ v sft t ¡rpt t ¡ndFt |¡t |	¡t |
+¡t |
+¡t |¡dœ }dd|i }tt |¡ƒ‚d } }	 }
+ }
+ }
+}t j"}| d }	|d }
+||	|
+ƒ}
+d}|
+|u }
+|
+ sŠt d-|
+fdG|
+|f¡dFt ¡ v  s4t t ¡ r>t t ¡ndFt |¡t |	¡t |
+¡t |
+¡t |¡dœ }dd|i }tt |¡ƒ‚d } }	 }
+ }
+ }
+}W d  ƒ n1  s¸0    Y  dS )HzRAuthenticated Watchtower routes list devices, proxy WHEP streams, and delete data.r   zviewer@example.comrL   z
+acct-stream-1zvalid-stream-tokenzref-stream-1rM   rŠ   r‹   rŒ   c              
+   S  sº   t | jƒ}d|v rttjdddddid ddd	œid d
+dd	œid
+œdœgddd
+didœd
+dddgddœidœgdœdS | d¡r’tjddddidS | d¡r°| jdkr°t d¡S t d¡S )Nz'/v1/devices?include=status,capabilitiesr5   zcam-1Ú devicesÚnameú
+Front Doorr€   Zdevice_statuses)r—   rL   Zdevice_capabilities)rD   Zcapabilities)rL   r—   r˜   Z
+relationshipsÚonlineT)r—   rL   r˜   ZvideoZh264Z1080p)ÚcodecsZmax_resolution)r€   Zincludedr’   z/media/streaming/whep/sessionséÉ   zv=0
+o=- 1 1 IN IP4 127.0.0.1
+ZLocationzShttps://api.amazonvision.com/v1/devices/cam-1/media/streaming/whep/sessions/sess-99)rl   rX   z/sessions/sess-99ÚDELETEr™   )r   rœ   r   rž   rŸ   rÊ   )r   rœ   r   r   r   r¡     s:    
+þüÿýþôþ
+ý
+zBtest_watchtower_devices_whep_and_account_deletion.<locals>.handlerr   r¢   r£   c                    s   ˆ|d< ˆ | i |¤ŽS r¦   r   r¨   r©   r   r   r«   ,  s    zNtest_watchtower_devices_whep_and_account_deletion.<locals>.mocked_async_clientr¬   r   )Úget_settingsz/api/devicesrÐ   r+   )zk%(py8)s
+{%(py8)s = %(py6)s
+{%(py6)s = %(py2)s
+{%(py2)s = %(py0)s.get
+}(%(py4)s)
+}.status_code
+} == %(py11)sr-   ©r.   r/   r0   r1   r2   rÛ   úassert %(py13)sr3   Nr5   r6   Údevsr8   r:   r;   râ   rã   rä   rZ   r[   r\   r1   rå   Tr]   r_   z/api/devices/cam-1/streamzv=0
+o=- 0 0 IN IP4 127.0.0.1
+úContent-Typezapplication/sdp©rÇ   rX   rç   Ú
+stream_respz
+X-Session-Urlz/sess-99zJassert %(py6)s
+{%(py6)s = %(py2)s
+{%(py2)s = %(py0)s.endswith
+}(%(py4)s)
+}Ú
+session_urlrÓ   rè   z
+/api/streamZ
+sessionUrlzhttps://evil.example/stealr’   r®   Ú	bad_closeÚok_closez/api/accountÚdel_resp)za%(py8)s
+{%(py8)s = %(py2)s
+{%(py2)s = %(py0)s.get_claimed_token
+}(%(py4)s, %(py6)s)
+} is %(py11)sr   ©z^%(py8)s
+{%(py8)s = %(py2)s
+{%(py2)s = %(py0)s.get_user_by_id
+}(%(py4)s, %(py6)s)
+} is %(py11)s)#r   rm   rn   r   r¼   r¬   r½   r¾   Úconfigré   rÀ   Zsign_sessionr   r   ra   rk   rc   rd   re   rf   rg   rh   ri   rj   rÞ   ÚsetrÝ   rb   r¿   rX   rŸ   r   ÚdeleteÚget_claimed_tokenÚget_user_by_id)r   r   r   r¡   r«   ré   Z
+cookie_valr-   rp   rq   rr   rs   Ú@py_assert10rt   rà   rw   rì   rx   ry   rz   r{   r|   r   r‚   rï   rð   rñ   rò   ró   r   r©   r   Ú1test_watchtower_devices_whep_and_account_deletionõ   sN    ú	%
+Â
+xxý
+z
+Îrû   c           %        s&  g ‰ dMddddœ‡ fdd „
+}|  td|¡ d	d
+d
+œdd
+dddœdœdœ}t |¡ d¡}t|ƒ}tt ƒ,}|j} d}| ||d}	|	j	}
+d}
+|
+|
+k}|s>t
+ 
+d|fd|
+|
+f¡dt 
+¡ v sÄt
+ |¡rÎt
+ |¡ndt
+ | ¡t
+ |¡dt 
+¡ v søt
+ |¡rt
+ |¡ndt
+ |	¡t
+ |
+¡t
+ |
+¡dœ  }
+dd|
+i }tt
+ |¡ƒ‚d }  } }	 }
+ }}
+|j} d}ddi}	| |||	d }
+|
+j	}d}||k}|s@t
+ 
+d|fd!||f¡dt 
+¡ v s¼t
+ |¡rÆt
+ |¡ndt
+ | ¡t
+ |¡dt 
+¡ v sòt
+ |¡rüt
+ |¡ndt
+ |	¡t
+ |
+¡t
+ |¡t
+ |¡d"œ }d#d$|i }tt
+ |¡ƒ‚d }  } }	 }
+ } }}|jd|d%|d&œd }|j	} d'}| |k}|söt
+ 
+d|fd(| |f¡d)t 
+¡ v s¸t
+ |¡rÂt
+ |¡nd)t
+ | ¡t
+ |¡d*œ }d+d,|i }tt
+ |¡ƒ‚d }  }}| ¡ d- }d.}||k}|sft
+ 
+d|fd/||f¡t
+ |¡t
+ |¡d0œ }d1d2|i }tt
+ |¡ƒ‚d } }}|jd|d%|d&œd }|j	} d'}| |k}|st
+ 
+d|fd(| |f¡d3t 
+¡ v sÎt
+ |¡rØt
+ |¡nd3t
+ | ¡t
+ |¡d*œ }d+d,|i }tt
+ |¡ƒ‚d }  }}| ¡ d- }d4}||k}|s|t
+ 
+d|fd/||f¡t
+ |¡t
+ |¡d0œ }d1d2|i }tt
+ |¡ƒ‚d } }}W d  ƒ n1 sž0    Y  tˆ ƒ}d5}||k}|sTt
+ 
+d|fd6||f¡d7t 
+¡ v sðt
+ t¡rút
+ t¡nd7d8t 
+¡ v st
+ ˆ ¡r t
+ ˆ ¡nd8t
+ |¡t
+ |¡d9œ }d:d;|i }tt
+ |¡ƒ‚d } }}t | d< d=¡}tj| d< |d> d
+d?d@d=dA dBd
+d
+œdCi dDœdœ}t |¡ d¡}tt ƒR}|jd|d%t|ƒd&œd } | j	} d'}| |k}|s^t
+ 
+d|fd(| |f¡dEt 
+¡ v s t
+ | ¡r*t
+ | ¡ndEt
+ | ¡t
+ |¡d*œ }d+d,|i }tt
+ |¡ƒ‚d }  }}tj} | d< }d
+}| ||ƒ}!g }|!|k}"|" st
+ 
+d|"fdF|!|f¡dGt 
+¡ v sÆt
+ t¡rÐt
+ t¡ndGt
+ | ¡t
+ |¡t
+ |¡t
+ |!¡t
+ |¡dHœ }#dIdJ|#i }$tt
+ |$¡ƒ‚d }  } } }! }"}tj} | d< }|d> }| ||ƒ}!d}|!|u }"|" sêt
+ 
+dK|"fdL|!|f¡dGt 
+¡ v  s”t
+ t¡ ržt
+ t¡ndGt
+ | ¡t
+ |¡t
+ |¡t
+ |!¡t
+ |¡dHœ }#dIdJ|#i }$tt
+ |$¡ƒ‚d }  } } }! }"}W d  ƒ n1 s0    Y  dS )Nz^POST /webhooks/ring verifies X-Signature, dedupes request_id, handles removal, and dispatches.Nzdict[str, Any]r   r)   )Ú payloadÚsettingsr	   c                 “  s   ˆ   | ¡ d S )N©rš   )rü   rý   ©Úprocessed_payloadsr   r   Úfake_process]  s    zCtest_webhook_hmac_dedupe_removal_and_dispatch.<locals>.fake_processÚprocess_webhook_eventzreq-motion-001z	acct-wh-1©Ú
+request_idZ
+account_idzevt-motion-001rS   zdoorbell-frontz2026-11-27T12:00:00Z©ÚsourceÚ	timestampr–   ©Úmetar€   r!   r…   ©rÇ   rÐ   r+   )z}%(py9)s
+{%(py9)s = %(py7)s
+{%(py7)s = %(py2)s
+{%(py2)s = %(py0)s.post
+}(%(py4)s, content=%(py5)s)
+}.status_code
+} == %(py12)sr-   Ú
+raw_motion) r.   r/   r0   r9   r;   rK   Zpy12zassert %(py14)sÚpy14ú
+X-Signaturezsha256=deadbeefrî   )z%(py11)s
+{%(py11)s = %(py9)s
+{%(py9)s = %(py2)s
+{%(py2)s = %(py0)s.post
+}(%(py4)s, content=%(py5)s, headers=%(py7)s)
+}.status_code
+} == %(py14)s)r.   r/   r0   r9   r;   rK   rÛ   r  zassert %(py16)sZpy16rW   )rí   r
+  r5   r6   rÒ   r8   r:   r;   rD   ZacceptedrZ   r[   r\   r1   Údup_respÚ	duplicater`   r±   r²   r   r³   r´   r2   r   zremove@example.comrL   ÚtokÚrefrM   zreq-remove-001Zapp_integration_removed)r—   r˜   Úrem_resp)zq%(py8)s
+{%(py8)s = %(py2)s
+{%(py2)s = %(py0)s.find_claimed_tokens_by_account_id
+}(%(py4)s, %(py6)s)
+} == %(py11)sr   rê   rë   r3   r]   rô   )N)r½   Úworkerrb   Údumpsr$   r(   r   r   r¿   rk   rc   rd   re   rf   rg   rh   ri   rj   r²   r   rm   rn   Z!find_claimed_tokens_by_account_idrù   )%r   r   r  Zmotion_payloadr
+  Z	valid_sigr-   rp   rq   r}   rß   rv   rú   Z@py_format13Z@py_format15Z@py_assert13ru   Z@py_format17rÒ   rx   ry   rz   r{   r|   r   r‚   r  rr   rÄ   r   Zremoval_payloadZ
+raw_removalr  rs   rt   rà   rw   r   rÿ   r   Ú-test_webhook_hmac_dedupe_removal_and_dispatchV  s¾    þýþ
+êÿþüýÿÿúûÿúÿ
+ÿ
+ÿþý
+ý
+üÿÿú@	ýpý¸ú	þýÊr  c              	     s   t  | d d¡}t j| d |d dddd t ¡ d d	  g ‰ d
+d
+d
+œ‡ fdd
+„}dddœdd„}t |¡‰tj‰ddddœ‡‡fdd„}|  tjd|¡ |  t	d|¡ dddœddddd œd!œd"œ}t j
+| d dddddd# t
+ t	 
+|¡¡ t  | d |d ¡} d$}| |u}	|	sxt d%|	fd&| |f¡d't ¡ v sBt | ¡rLt | ¡nd't |¡d(œ }
+d)d*|
+i }
+tt |
+¡ƒ‚d$ }	}| d+ }d,}
+||
+k}|sàt d-|fd.||
+f¡t |¡t |
+¡d/œ }d0d1|i }tt |¡ƒ‚d$ } }}
+| d2 }d3}
+||
+k}|sLt d-|fd.||
+f¡t |¡t |
+¡d/œ }d0d1|i }tt |¡ƒ‚d$ } }}
+t| d4  d5¡ƒ}t|ƒ}d6}||k}|st d-|fd7||f¡d8t ¡ v s²t t¡r¼t t¡nd8d9t ¡ v sØt |¡rât |¡nd9t |¡t |¡d:œ }d;d<|i }tt |¡ƒ‚d$ } }}|d= }|j}|ƒ }|j}d>}||ƒ}|s–d?t |¡t |¡t |¡t |¡t |¡t |¡d@œ }tt |¡ƒ‚d$ } } } } }}t|d= ƒg}ˆ |k}	|	s.t d-|	fdAˆ |f¡dBt ¡ v søt ˆ ¡rt ˆ ¡ndBt |¡d(œ }
+d)d*|
+i }
+tt |
+¡ƒ‚d$ }	}t  | d d¡}d$}||u}	|	s¼t d%|	fd&||f¡dCt ¡ v s†t |¡rt |¡ndCt |¡d(œ }
+d)d*|
+i }
+tt |
+¡ƒ‚d$ }	}|dD }dE}
+||
+k}|s$t d-|fd.||
+f¡t |¡t |
+¡d/œ }d0d1|i }tt |¡ƒ‚d$ } }}
+|dF }dG}
+||
+k}|st d-|fd.||
+f¡t |¡t |
+¡d/œ }d0d1|i }tt |¡ƒ‚d$ } }}
+d$S )HzYworker.process_webhook_event refreshes expired tokens, saves MP4, and runs analyze_video.r   zworker@example.comrL   z
+acct-worker-1z
+expired-tokenzvalid-refresh-tokené
+   iô  )rN   rO   rP   rQ   r   Z
+created_atr   )Úfilepathr	   c                   s   ˆ   | ¡ dS )Núperson detected at front doorrþ   )r  )Úanalyzed_filesr   r   Úfake_analyzeº  s    
+zUtest_worker_refreshes_expired_token_downloads_clip_and_analyzes.<locals>.fake_analyzerŠ   r‹   rŒ   c           
+      S  st  dt | jƒv r$tjdddddœd S t | jƒ d¡rj| jd	 }d
+}||k}|s–t  d
+|fd||f¡t |¡t |¡d
+œ }dd|i }t	t 
+|¡ƒ‚d  } }}| jd }t
+j}d} || ƒ}||k}|sHt  d
+|fd||f¡t |¡dt
+ ¡ v st t
+¡rt t
+¡ndt |¡t | ¡t |¡dœ }	dd|	i }
+t	t 
+|
+¡ƒ‚d  } } } } }tjdddS t d¡S )NrŽ   r5   úrefreshed-tokenúrotated-refresh-tokenr   )rP   rQ   r   r’   z/media/video/downloadZ
+AuthorizationzBearer refreshed-tokenr+   rZ   r[   r\   r1   Z
+Hardware_Idzaccount:acct-worker-1rØ   rÀ   rÙ   rÚ   rÛ   s      ftypmp42fake-mp4-datar
+  r™   )r   rœ   r   rž   rŸ   rX   rc   rd   rh   ri   rj   rÀ   rÁ   re   rf   rg   )
+r   r{   rq   r|   r   r‚   rx   r}   rß   r~   rà   r   r   r   r¡   ¾  s    ýþlºzPtest_worker_refreshes_expired_token_downloads_clip_and_analyzes.<locals>.handlerr   r¢   r£   c                    s   ˆ|d< ˆ | i |¤ŽS r¦   r   r¨   r©   r   r   r«   Ñ  s    z\test_worker_refreshes_expired_token_downloads_clip_and_analyzes.<locals>.mocked_async_clientr¬   Z
+analyze_videoz
+req-ding-77r  z
+evt-ding-77Zbutton_pressz
+doorbell-1z2026-11-27T12:05:00Zr  r–   r  )r  rO   rT   rU   N)úis not)z%(py0)s is not %(py3)sÚtoken)r.   rA   r¸   r9   rP   r  r+   rZ   r[   r\   r1   rQ   r  r   z*.mp4r`   r±   r²   Ú
+saved_filesr³   r´   r2   r   s      ftypmp42z…assert %(py11)s
+{%(py11)s = %(py7)s
+{%(py7)s = %(py5)s
+{%(py5)s = %(py3)s
+{%(py3)s = %(py1)s.read_bytes
+}()
+}.startswith
+}(%(py9)s)
+})r@   rA   r9   r;   rK   rÛ   )z%(py0)s == %(py3)sr  ÚevtrD   rV   Zanalysis_summaryr  )r   rm   rn   rº   r   r¼   r¬   r½   r¾   r  ro   Ú asyncioÚrunr  rø   rc   rd   re   rf   rg   rh   ri   rj   ÚlistÚglobr²   Ú
+read_bytesrÂ   r   Z	get_event)r   r   r   r  r¡   r«   rü   r  r|   rp   rÅ   ry   r{   rq   r   r‚   r  rr   rx   rÄ   r}   rß   rú   rà   r   r   )r  rª   r§   r   Ú?test_worker_refreshes_expired_token_downloads_clip_and_analyzes¨  s^    
+ù
+
+þýþ
+ú	~ll¸Œˆ~lr&  c                 C  s¾  | d }t  t|ƒ¡}| d¡ W d  ƒ n1 s60    Y  | dt¡ | dt¡ | dt ¡ | d t| d ƒ¡ | d	t|ƒ¡ tt	ƒ}| 
+d
+¡}|j
+}d
+} || k}|st 
+d|fd
+|| f¡dt ¡ v sàt |¡rêt |¡ndt |¡t | ¡dœ }	dd|	i }
+tt |
+¡ƒ‚d } }} | ¡ d }
+d}|
+|k}|sŽt 
+d|fd|
+|f¡t |
+¡t |¡dœ }
+dd|
+i }tt |¡ƒ‚d }
+ }}W d  ƒ n1 s°0    Y  dS )zXPre-Watchtower SQLite databases without ttl/analysis columns migrate cleanly on startup.zlegacy_ring.dba±  
+            CREATE TABLE unclaimed_tokens (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                access_token TEXT NOT NULL,
+                refresh_token TEXT NOT NULL,
+                token_type TEXT DEFAULT 'Bearer',
+                expires_at REAL NOT NULL,
+                scope TEXT,
+                ring_account_id TEXT,
+                created_at REAL NOT NULL
+            );
+            CREATE TABLE processed_events (
+                event_id TEXT PRIMARY KEY,
+                device_id TEXT,
+                event_type TEXT,
+                status TEXT NOT NULL,
+                clip_path TEXT,
+                error_message TEXT,
+                created_at REAL NOT NULL,
+                processed_at REAL
+            );
+            INSERT INTO processed_events (event_id, device_id, event_type, status, created_at)
+            VALUES ('legacy-evt-1', 'dev-legacy', 'motion', 'analyzed', 1700000000.0);
+            Nr
+   r   r   r   r
+   r   rB   r5   r+   r6   r†   r8   r:   r;   rG   r`   rZ   r[   r\   r1   )Ú sqlite3Ú connectr   Z
+executescriptr   r   r   r   r   r   ra   rk   rc   rd   re   rf   rg   rh   ri   rj   rb   )r    r   Z	legacy_dbÚconnr-   r†   rp   rx   rq   ry   rz   r{   r|   r   r‚   r   r   r   Ú*test_legacy_sqlite_schema_migrates_cleanlyþ  s    ÿ"
+Œr*  )+Ú __doc__Ú
+__future__r   Úbuiltinsre   Ú_pytest.assertion.rewriteÚ	assertionÚ rewriterc   r!  r%   r"   rb   Ú pathlibr   r'  rº   Útypingr   Zfastapi.testclientr   r   ÚpytestrÀ   r   Úmainr   r¾   r  r   r   r   Ú fixturer   r(   rƒ   rˆ   rÆ   rá   rû   r  r&  r*  r   r   r   r   Ú<module>   s>   "(	LCaRV
